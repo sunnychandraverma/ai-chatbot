@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Chatbot</title>
+  <style>
+    :root {
+      --bg: #0f1221;
+      --card: rgba(255,255,255,0.06);
+      --card-border: rgba(255,255,255,0.1);
+      --text: #e9ecf1;
+      --muted: #b6bfd3;
+      --accent: #7c5cff;
+      --accent-2: #31c8ff;
+      --user: #2a9d8f;
+      --bot: #7c5cff;
+      --error: #ff6b6b;
+      --radius: 18px;
+      --shadow: 0 10px 25px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.05);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Noto Color Emoji", "Apple Color Emoji", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(1200px 600px at 10% -10%, #1b1f3a 0%, transparent 60%),
+        radial-gradient(900px 500px at 100% 0%, #081a24 0%, transparent 60%),
+        linear-gradient(180deg, #0b0e1a 0%, #0f1221 100%);
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 900px;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+      user-select: none;
+    }
+    .logo {
+      width: 44px; height: 44px;
+      display: grid; place-items: center;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: var(--shadow);
+      font-weight: 700;
+      color: white;
+    }
+    .title {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+    .sub {
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 2px;
+    }
+
+    .card {
+      border: 1px solid var(--card-border);
+      background: var(--card);
+      backdrop-filter: blur(10px);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      overflow: clip;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      min-height: min(70vh, 720px);
+      max-height: 78vh;
+    }
+
+    .chat {
+      padding: 18px 18px 0 18px;
+      overflow-y: auto;
+      scroll-behavior: smooth;
+    }
+    .chat::-webkit-scrollbar { width: 10px; }
+    .chat::-webkit-scrollbar-thumb {
+      background: rgba(255,255,255,0.15);
+      border-radius: 10px;
+    }
+
+    .msg {
+      display: flex;
+      gap: 10px;
+      margin: 10px 0;
+      max-width: 85%;
+      line-height: 1.4;
+      animation: fadeIn 160ms ease-out;
+    }
+    .msg.user { margin-left: auto; flex-direction: row-reverse; }
+    .avatar {
+      flex: none;
+      width: 34px; height: 34px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, rgba(255,255,255,0.15), rgba(255,255,255,0.05));
+      border: 1px solid var(--card-border);
+      display: grid; place-items: center;
+      font-size: 14px;
+      color: #fff;
+    }
+    .bubble {
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--card-border);
+      background: rgba(255,255,255,0.04);
+      box-shadow: inset 0 -1px 0 rgba(255,255,255,0.04);
+      word-wrap: break-word;
+      white-space: pre-wrap;
+    }
+    .user .bubble { background: rgba(42,157,143,0.18); border-color: rgba(42,157,143,0.35); }
+    .bot  .bubble { background: rgba(124,92,255,0.16); border-color: rgba(124,92,255,0.35); }
+
+    .footer {
+      padding: 14px;
+      border-top: 1px solid var(--card-border);
+      background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
+    }
+    .inputbar {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: center;
+    }
+    input[type="text"] {
+      width: 100%;
+      padding: 14px 16px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      outline: none;
+      color: var(--text);
+      caret-color: var(--accent-2);
+      transition: border 0.2s ease, box-shadow 0.2s ease;
+    }
+    input[type="text"]::placeholder { color: #9aa3b7; }
+    input[type="text"]:focus {
+      border-color: rgba(124,92,255,0.6);
+      box-shadow: 0 0 0 4px rgba(124,92,255,0.15);
+    }
+    button {
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--card-border);
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.06s ease, filter 0.2s ease, opacity 0.2s ease;
+      min-width: 92px;
+    }
+    button:hover { filter: brightness(1.05); }
+    button:active { transform: translateY(1px); }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .helper {
+      padding: 12px 18px 16px;
+      color: var(--muted);
+      font-size: 12.5px;
+      border-top: 1px dashed var(--card-border);
+    }
+
+    .typing {
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+      color: var(--muted);
+      user-select: none;
+      font-size: 13px;
+    }
+    .dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--muted);
+      opacity: 0.6;
+      animation: blink 1.2s infinite;
+    }
+    .dot:nth-child(2) { animation-delay: 0.2s; }
+    .dot:nth-child(3) { animation-delay: 0.4s; }
+
+    .error {
+      color: var(--error);
+      margin: 8px 0 0;
+      font-size: 13px;
+    }
+
+    @keyframes blink {
+      0%, 80%, 100% { opacity: 0.2; transform: translateY(0); }
+      40% { opacity: 1; transform: translateY(-2px); }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 640px) {
+      .msg { max-width: 95%; }
+      .title { font-size: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div class="logo">AI</div>
+      <div>
+        <div class="title">AI Chatbot</div>
+        <div class="sub">Ask anything. Powered by <strong>Cohere command-r-plus</strong>.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div id="chat" class="chat">
+        <!-- Initial welcome message -->
+        <div class="msg bot">
+          <div class="avatar">🤖</div>
+          <div class="bubble">Hi! I’m your Cohere-powered assistant. How can I help today?</div>
+        </div>
+      </div>
+
+      <div class="footer">
+        <div class="inputbar">
+          <input id="message" type="text" placeholder="Type your message and press Enter…" autocomplete="off" />
+          <button id="sendBtn">Send</button>
+        </div>
+        <div id="typing" class="typing" style="display:none; margin-top:10px;">
+          <span>Bot is thinking</span>
+          <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+        </div>
+        <div id="error" class="error" style="display:none;"></div>
+      </div>
+
+      <div class="helper">
+        Tip: Press <kbd>Enter</kbd> to send. Shift+Enter for a new line.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = 'http://localhost:5000/chat'; // ← change to your Render URL after deploy
+    const chat = document.getElementById('chat');
+    const input = document.getElementById('message');
+    const sendBtn = document.getElementById('sendBtn');
+    const typing = document.getElementById('typing');
+    const errorEl = document.getElementById('error');
+
+    function appendMessage(role, text) {
+      const msg = document.createElement('div');
+      msg.className = `msg ${role}`;
+      const avatar = document.createElement('div');
+      avatar.className = 'avatar';
+      avatar.textContent = role === 'user' ? '🧑' : '🤖';
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble';
+      bubble.textContent = text;
+      msg.appendChild(avatar);
+      msg.appendChild(bubble);
+      chat.appendChild(msg);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    function setLoading(isLoading) {
+      typing.style.display = isLoading ? 'inline-flex' : 'none';
+      sendBtn.disabled = isLoading;
+      input.disabled = isLoading;
+    }
+
+    function setError(msg) {
+      if (!msg) { errorEl.style.display = 'none'; errorEl.textContent = ''; return; }
+      errorEl.textContent = msg;
+      errorEl.style.display = 'block';
+    }
+
+    async function sendMessage() {
+      const text = input.value.trim();
+      if (!text) return;
+      setError(null);
+      appendMessage('user', text);
+      input.value = '';
+      setLoading(true);
+
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: text })
+        });
+
+        if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+        const data = await res.json();
+        appendMessage('bot', data.reply ?? '(No reply)');
+      } catch (err) {
+        console.error(err);
+        appendMessage('bot', 'Sorry, I ran into a problem.');
+        setError('Could not reach the server. Check your API URL or server status.');
+      } finally {
+        setLoading(false);
+        input.focus();
+      }
+    }
+
+    // Enter to send, Shift+Enter for newline
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+    sendBtn.addEventListener('click', sendMessage);
+
+    // Focus input on load
+    window.addEventListener('load', () => input.focus());
+  </script>
+</body>
+</html>
